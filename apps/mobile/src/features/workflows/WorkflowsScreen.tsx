@@ -1,4 +1,8 @@
 import {
+  boardStates,
+  boardState,
+  reviewCard,
+  type BoardState,
   defaultWorkflowListTab,
   groupWorkflowRuns,
   listedWorkflowRuns,
@@ -89,6 +93,7 @@ function RunRow(props: {
   readonly onOpenSubject: (() => void) | null;
 }) {
   const { run } = props.node;
+  const card = reviewCard(props.node);
   const m = useMessages();
   const state = workflowRunState(props.node, m);
   return (
@@ -110,6 +115,11 @@ function RunRow(props: {
       <Text className="font-t3-medium text-base text-foreground" numberOfLines={1}>
         {run.title}
       </Text>
+      {card ? (
+        <Text className="text-xs text-foreground-secondary" numberOfLines={2}>
+          {[card.state, card.owner, card.trail, card.evidence].filter(Boolean).join(" · ")}
+        </Text>
+      ) : null}
       {run.subject === undefined ? null : (
         <Pressable
           accessibilityRole="link"
@@ -161,10 +171,14 @@ function EnvironmentRuns(props: {
     groupWorkflowRuns(snapshot.workflows, visible.runs, snapshot.questions),
   )[tab];
   const kind = tab === "needs-you" ? props.kind : null;
+  const [lane, setLane] = useState<BoardState>("전체");
+  const showBoard = tab === "all" && inTab.some((n) => n.run.workflow === "orchestra-review");
   const listed =
-    kind === null
-      ? inTab
-      : inTab.filter((node) => workflowRunAsksKind(snapshot.workflows, node, kind));
+    showBoard && lane !== "전체"
+      ? inTab.filter((n) => n.run.workflow === "orchestra-review" && boardState(n) === lane)
+      : kind === null
+        ? inTab
+        : inTab.filter((node) => workflowRunAsksKind(snapshot.workflows, node, kind));
   return (
     <View>
       {props.label === null ? null : (
@@ -172,6 +186,21 @@ function EnvironmentRuns(props: {
           {props.label}
         </Text>
       )}
+      {showBoard ? (
+        <View className="flex-row flex-wrap gap-2 px-4 py-2">
+          {boardStates.map((s) => (
+            <Pressable
+              key={s}
+              accessibilityRole="button"
+              accessibilityState={{ selected: lane === s }}
+              onPress={() => setLane(s)}
+              className={cn("rounded-md px-2 py-2", lane === s ? "bg-subtle" : "")}
+            >
+              <Text className="text-xs text-foreground">{s}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
       {listed.length === 0 ? (
         <Text className="px-5 py-6 text-center text-sm text-foreground-muted">
           {kind === null ? m(NOTHING[tab]) : gt`No questions of this kind wait on you.`}

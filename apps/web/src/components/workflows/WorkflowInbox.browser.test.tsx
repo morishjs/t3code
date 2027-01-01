@@ -259,6 +259,63 @@ describe("WorkflowInbox", () => {
     await expect.poll(() => state.commands.length).toBe(1);
   });
 
+  it.each([390, 1280])(
+    "filters a single task with multiple worker attempts at %i px",
+    async (width) => {
+      setup();
+      await using _ = await desktop();
+      await browserPage.viewport(width, 844);
+      const progress = {
+        done: 3,
+        failed: 0,
+        step: null,
+        review: {
+          history: [
+            { stage: "review-1", worker: "a", state: "completed" },
+            { stage: "review-2", worker: "a", state: "completed" },
+            { stage: "verify-2", worker: "b", state: "completed" },
+          ],
+          decisions: 2,
+          evidence: "fixture-703",
+        },
+      };
+      state.snapshot = {
+        workflows: [{ name: "orchestra-review", version: 2, triggers: [] }],
+        runs: [
+          {
+            ...run("a", "문구 검토"),
+            workflow: "orchestra-review",
+            status: "completed",
+            endedAt: at(5),
+            progress,
+          },
+          { ...run("b", "대기 중인 요청"), workflow: "orchestra-review" },
+        ],
+        questions: [question("b", 2)],
+      };
+      await using screen = await render(
+        <WorkflowInbox
+          environmentId={environmentId}
+          scope="all"
+          selectedRunId={null}
+          runOpen={false}
+          onOpenRunDetail={vi.fn()}
+          onCloseRunDetail={vi.fn()}
+          onOpenRun={vi.fn()}
+          shownTab={null}
+          onOpenReference={vi.fn()}
+          onCloseLinked={vi.fn()}
+          onOpenThread={vi.fn()}
+          onOpenDefinitions={vi.fn()}
+        />,
+      );
+      await expect.element(screen.getByText("검토 #1 → 검토 #1 → 검증 #2")).toBeVisible();
+      await screen.getByRole("button", { name: "완료 1" }).click();
+      await expect.poll(() => document.querySelectorAll("[data-inbox-row]").length).toBe(1);
+      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+    },
+  );
+
   it("answers only on confirm, stays put on failure, advances on success, and ends clear", async () => {
     setup();
     await using _ = await desktop();

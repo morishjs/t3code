@@ -1638,6 +1638,7 @@ export const make = Effect.gen(function* () {
         started_at: string;
         done: number;
         failed: number;
+        review: string | null;
       }>`
         WITH counts AS (
           SELECT run_id, SUM(status = 'completed') AS done, SUM(status = 'failed') AS failed
@@ -1646,7 +1647,17 @@ export const make = Effect.gen(function* () {
             AND kind != 'queue'
           GROUP BY run_id
         )
-        SELECT s.run_id, s.name, s.kind, s.status, s.started_at, counts.done, counts.failed
+        SELECT s.run_id, s.name, s.kind, s.status, s.started_at, counts.done, counts.failed,
+          CASE WHEN (SELECT workflow FROM workflow_runs WHERE run_id=s.run_id)='orchestra-review'
+          THEN json_object(
+            'history', (SELECT json_group_array(json_object('stage',name,'worker',thread_id,'state',status)
+              ORDER BY started_at,rowid) FROM workflow_steps WHERE run_id=s.run_id AND kind='agent'),
+            'evidence', (SELECT substr(json_extract(result_json,'$.evidence'),1,160)
+              FROM workflow_steps WHERE run_id=s.run_id AND kind='agent' AND status='completed'
+              ORDER BY started_at DESC,rowid DESC LIMIT 1),
+            'decisions', (SELECT count(*) FROM workflow_steps WHERE run_id=s.run_id AND kind='ask'
+              AND json_extract(result_json,'$.answeredAt') IS NOT NULL)
+          ) END AS review
         FROM counts CROSS JOIN workflow_steps s
         WHERE s.rowid = COALESCE(
           -- With steps in parallel, one still running is the current one, not the last started.
@@ -1662,6 +1673,9 @@ export const make = Effect.gen(function* () {
         rows.map((row) => [
           row.run_id,
           {
+            ...(row.review === null
+              ? {}
+              : { review: jsonValue(row.review) as NonNullable<WorkflowRunProgress["review"]> }),
             done: Number(row.done),
             failed: Number(row.failed),
             step: {

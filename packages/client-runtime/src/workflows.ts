@@ -154,6 +154,44 @@ export interface WorkflowRunNode {
   readonly questions: ReadonlyArray<WorkflowQuestion>;
 }
 
+export const boardStates = ["전체", "대기", "진행", "결정 필요", "차단", "완료", "중단"] as const;
+export type BoardState = (typeof boardStates)[number];
+
+export function boardState(node: WorkflowRunNode): BoardState {
+  const { run } = node;
+  if (run.status === "completed") return "완료";
+  if (
+    run.endedAt ||
+    run.status === "cancelled" ||
+    run.status === "stopped" ||
+    run.status === "skipped"
+  )
+    return "중단";
+  if (run.retired || run.status === "paused") return "차단";
+  if (node.questions.length || node.children.some(needsPerson)) return "결정 필요";
+  if (run.status === "waiting" && run.progress?.step?.kind !== "agent") return "대기";
+  return "진행";
+}
+
+export function reviewCard(node: WorkflowRunNode) {
+  const { run } = node;
+  if (run.workflow !== "orchestra-review") return null;
+  const review = run.progress?.review;
+  const state = boardState(node);
+  const workers = new Map<string, number>();
+  const stages = (review?.history ?? []).map(({ stage, worker }) => {
+    if (worker && !workers.has(worker)) workers.set(worker, workers.size + 1);
+    const label = stage.startsWith("verify-") ? "검증" : "검토";
+    return label + (worker ? " #" + workers.get(worker) : "");
+  });
+  return {
+    state,
+    trail: stages.join(" → ") || "접수",
+    evidence: review?.evidence || run.detail || "",
+    owner: state === "결정 필요" ? "나" : state === "진행" ? "Claude" : "Orchestra",
+  };
+}
+
 /** One workflow and the runs of it that nobody has to act on. */
 export interface WorkflowSection {
   readonly name: string;

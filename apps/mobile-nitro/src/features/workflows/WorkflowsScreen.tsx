@@ -1,6 +1,10 @@
 import { useAtomValue } from "@effect/atom-react";
 import { formatCompactRelativeTime } from "@t3tools/client-runtime/relative-time";
 import {
+  boardStates,
+  boardState,
+  reviewCard,
+  type BoardState,
   defaultWorkflowListTab,
   groupWorkflowRuns,
   listedWorkflowRuns,
@@ -112,6 +116,7 @@ function RunRow(props: {
   readonly onOpenSubject: (() => void) | null;
 }) {
   const { run } = props.node;
+  const card = reviewCard(props.node);
   const theme = useTheme();
   const m = useMessages();
   const state = workflowRunState(props.node, m);
@@ -146,6 +151,11 @@ function RunRow(props: {
         >
           {run.title}
         </Text>
+        {card ? (
+          <Text fontSize={13} numberOfLines={2} color={theme.secondary}>
+            {[card.state, card.owner, card.trail, card.evidence].filter(Boolean).join(" · ")}
+          </Text>
+        ) : null}
         {run.subject === undefined ? null : props.onOpenSubject === null ? (
           <Text fontSize={12} color={theme.secondary} numberOfLines={1} iosRenderer="label">
             {workflowSubjectLine(run.subject)}
@@ -207,10 +217,14 @@ function EnvironmentRuns(props: {
     groupWorkflowRuns(snapshot.workflows, visible.runs, snapshot.questions),
   )[tab];
   const kind = tab === "needs-you" ? props.kind : null;
+  const [lane, setLane] = useState<BoardState>("전체");
+  const showBoard = tab === "all" && inTab.some((n) => n.run.workflow === "orchestra-review");
   const listed =
-    kind === null
-      ? inTab
-      : inTab.filter((node) => workflowRunAsksKind(snapshot.workflows, node, kind));
+    showBoard && lane !== "전체"
+      ? inTab.filter((n) => n.run.workflow === "orchestra-review" && boardState(n) === lane)
+      : kind === null
+        ? inTab
+        : inTab.filter((node) => workflowRunAsksKind(snapshot.workflows, node, kind));
   return (
     <View>
       {props.label === null ? null : (
@@ -223,6 +237,13 @@ function EnvironmentRuns(props: {
           {props.label}
         </Text>
       )}
+      {showBoard ? (
+        <View layout={{ flexDirection: "row", flexWrap: "wrap", gap: 4 }}>
+          {boardStates.map((s) => (
+            <FilterChip key={s} label={s} selected={lane === s} onPress={() => setLane(s)} />
+          ))}
+        </View>
+      ) : null}
       {listed.length === 0 ? (
         <Text
           fontSize={14}
