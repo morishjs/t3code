@@ -66,3 +66,9 @@ Use a private intake rule with id, space and after, then run `node orchestra/cli
 A reviewed worker supplies a Git patch. Keep the patch, PR body and policy outside the repository under `~/.orchestra-t3/delivery/<id>.patch`, `.md`, `.json` (0600). The local policy pins the candidate and revision from intake, allow value `draft-pr`, absolute repo, github owner/repo, base main, baseSha, feature branch, exact files, patchSha256, subject and checks (nonempty arrays of argv). These checks are trusted host commands. Never copy commands from chat or CI. Use an isolated clean worktree already on the selected feature branch.
 
 Run `deliver apply <id>` to validate and stage the patch, then `deliver gate <id>` to run the approved checks and commit. Review the diff. Only `deliver publish <id> --head <verified-sha>` may push and open a draft. Use `deliver status <id>` to inspect receipts. The pause switch and candidate revision are checked before delivery. No automatic merge or deployment.
+
+## CI recovery
+
+`ci <policy>` inspects only the PR recorded by delivery. `--watch` waits for running checks. A missing registration or an unfinished result exits 8, a stale branch or SHA exits 3. Check required status and review policies separately before merging.
+
+Only pass `--repair` after approving a private `<id>.repair.json` alongside the delivery policy. It pins the exact head, complete failures list, allowed files, commit subject and command argv. A trusted formatter or local repair tool may run once per failing head. A stale remote, unrelated files, failing checks, pause, or missing approval prevent the push. Inspect the checkout after an interrupted attempt. Never derive repair commands from logs. No automatic merge.
