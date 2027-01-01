@@ -88,10 +88,18 @@ switch (command) {
   case "events":
     await coordinate(home, env, args);
     break;
+  case "realign":
   case "ci":
   case "deliver": {
     const script = NodeURL.fileURLToPath(
-      new URL(command === "ci" ? "./ci_repair.py" : "./delivery.py", import.meta.url),
+      new URL(
+        command === "ci"
+          ? "./ci_repair.py"
+          : command === "realign"
+            ? "./realign.py"
+            : "./delivery.py",
+        import.meta.url,
+      ),
     );
     const result = NodeChildProcess.spawnSync("python3", ["-B", script, ...args], {
       stdio: "inherit",
@@ -152,7 +160,7 @@ switch (command) {
     break;
   default:
     console.log(
-      "Orchestra · node orchestra/cli.mjs serve | inbox [project] | trace <run-id> | review <tracked-file> <request> | intake scan|list | events <chat|live-chat|pr|pause|resume|status> | ci <policy> [--watch] [--repair] | deliver <apply|gate|publish|status> <policy> | usage | doctor | probe <provider> [model] | smoke [key] | list | questions",
+      "Orchestra · node orchestra/cli.mjs serve | inbox [project] | trace <run-id> | review <tracked-file> <request> | intake scan|list | events <chat|live-chat|pr|pause|resume|status> | realign [--days N] [--present] | ci <policy> [--watch] [--repair] | deliver <apply|gate|publish|status> <policy> | usage | doctor | probe <provider> [model] | smoke [key] | list | questions",
     );
     if (command !== "help") process.exitCode = 1;
 }

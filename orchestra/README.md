@@ -72,3 +72,7 @@ Run `deliver apply <id>` to validate and stage the patch, then `deliver gate <id
 `ci <policy>` inspects only the PR recorded by delivery. `--watch` waits for running checks. A missing registration or an unfinished result exits 8, a stale branch or SHA exits 3. Check required status and review policies separately before merging.
 
 Only pass `--repair` after approving a private `<id>.repair.json` alongside the delivery policy. It pins the exact head, complete failures list, allowed files, commit subject and command argv. A trusted formatter or local repair tool may run once per failing head. A stale remote, unrelated files, failing checks, pause, or missing approval prevent the push. Inspect the checkout after an interrupted attempt. Never derive repair commands from logs. No automatic merge.
+
+## Review delegation
+
+`realign --days 30` reads the local review decisions without exporting messages, reasons or account IDs. Only attributed client decisions count toward suggestions. Five distinct successful runs on a common workflow version with verification-only decisions and no notes can suggest reviewing that narrow permission. The threshold is a starting heuristic. `--present` sends an aggregate to the local Needs you inbox. Feedback stays in the workflow history. No command in this report changes the delegation policy.
