@@ -26,7 +26,7 @@ export function readConnections(home, env) {
       installed: cli.status === 0,
       limitWindows: accounts
         .filter((a) => a.driver === id)
-        .reduce((n, a) => n + a.limits.length, 0),
+        .reduce((n, a) => n + (a.limits?.windows?.length ?? 0), 0),
     };
   });
 }
