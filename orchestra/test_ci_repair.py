@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from ci_repair import classify, repair
+from ci_repair import classify, repair, registration
 
 
 class Recovery(unittest.TestCase):
@@ -36,6 +36,12 @@ class Recovery(unittest.TestCase):
                        statusCheckRollup=[dict(name="unit",conclusion="FAILURE")])
             mixed={**state,"statusCheckRollup":state["statusCheckRollup"]+[dict(name="other",status="IN_PROGRESS")]}
             self.assertEqual(classify(mixed,head,rule),("failed",["unit"]))
+            expected={"unit"}
+            self.assertEqual(registration(state,"a"*40,head,rule,expected)[0],"registering")
+            self.assertEqual(registration({**state,"headRefOid":"c"*40},"a"*40,head,rule,expected)[0],"stale")
+            unrelated={**state,"headRefOid":"a"*40,"statusCheckRollup":[dict(name="bootstrap",conclusion="SUCCESS")]}
+            self.assertEqual(registration(unrelated,"a"*40,head,rule,expected)[0],"registering")
+            self.assertEqual(registration({**state,"state":"CLOSED"},"a"*40,head,rule,expected)[0],"stale")
             recipe=dict(head=head,failures=["unit"],files=["fixture.txt"],subject="fix: 테스트 실패 수정",
                         command=[sys.executable,"-c","import pathlib;pathlib.Path('fixture.txt').write_text('ok')"])
             db=sqlite3.connect(":memory:")

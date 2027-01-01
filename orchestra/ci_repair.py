@@ -5,6 +5,7 @@ import os
 import re
 import sqlite3
 import subprocess
+import time
 from pathlib import Path
 
 from delivery import HOME, ID, approval, branch, clean, fingerprint, gate, paths, run, trusted
@@ -33,6 +34,19 @@ def classify(state, head, rule):
     if pending:
         return ("pending",pending)
     return ("passed" if passed else "unregistered", [])
+
+
+def registration(snapshot, head, previous, rule, expected):
+    # Only the immediately preceding known SHA may be a propagation delay.
+    if snapshot["headRefOid"] == previous and previous and classify(snapshot, previous, rule)[0] != "stale":
+        return "registering", ["head"]
+    status, names = classify(snapshot, head, rule)
+    if status in ("failed", "stale"):
+        return status, names
+    observed = {item.get("name") or item.get("context") for item in snapshot.get("statusCheckRollup") or []}
+    if expected - observed:
+        return "registering", sorted(expected - observed)
+    return status, names
 
 
 def read_state(repo, rule, pr):
@@ -105,19 +119,35 @@ def main():
         return read_state(repo,rule,pr)
     def send(new):
         run(repo,"git","push","origin",new+":refs/heads/"+rule["branch"],capture=False,github=True,base=rule["base"])
-    def inspect(head):
+    def inspect(head, previous=None, expected=None):
+        required=set(rule.get("requiredChecks", [])) | set(expected or [])
         snapshot=refresh()
-        if args.watch and classify(snapshot,head,rule)[0]=="pending":
+        status,names=registration(snapshot,head,previous,rule,required)
+        if previous or args.watch:
+            for delay in (1,2,4,8,15,30,60):
+                if status not in ("registering","unregistered"):
+                    break
+                time.sleep(delay)
+                snapshot=refresh()
+                status,names=registration(snapshot,head,previous,rule,required)
+        if args.watch and status=="pending":
             subprocess.run(["gh","pr","checks",pr,"-R",rule["github"],"--watch"],cwd=repo,timeout=1800,check=False)
             snapshot=refresh()
-        status,names=classify(snapshot,head,rule)
+        status,names=registration(snapshot,head,previous,rule,required)
         print(json.dumps(dict(head=head,status=status,checks=names,pr=pr)))
         return snapshot,status
-    snapshot,status=inspect(sha)
+    db.execute("CREATE TABLE IF NOT EXISTS repairs(policy TEXT,head TEXT,status TEXT,updated TEXT,PRIMARY KEY(policy,head))")
+    prior=db.execute("SELECT head FROM repairs WHERE policy=? AND updated=? AND status='pushed'",(key,sha)).fetchone()
+    expected=[]
+    if prior and base.with_suffix(".repair.json").exists():
+        previous_recipe=json.loads(trusted(base.with_suffix(".repair.json")))
+        if previous_recipe["head"]==prior[0]:
+            expected=previous_recipe["failures"]
+    snapshot,status=inspect(sha,prior[0] if prior else None,expected)
     if args.repair and status=="failed":
         recipe=json.loads(trusted(base.with_suffix(".repair.json")))
         new=repair(db,key,rule,recipe,sha,snapshot,refresh,send)
-        _,status=inspect(new)
+        _,status=inspect(new,sha,recipe["failures"])
     raise SystemExit({"passed":0,"failed":1,"stale":3}.get(status,8))
 
 
