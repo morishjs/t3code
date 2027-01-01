@@ -9,6 +9,7 @@ import { probeArgs, readConnections } from "./providers.mjs";
 
 import { prepare } from "./workflows/lib/ticket.mjs";
 
+import { coordinate } from "./events.mjs";
 import { trace } from "./trace.mjs";
 
 process.umask(0o077);
@@ -80,6 +81,9 @@ switch (command) {
     ]);
     break;
   }
+  case "events":
+    await coordinate(home, env, args);
+    break;
   case "usage": {
     const script = NodeURL.fileURLToPath(new URL("./orchestra_usage.py", import.meta.url));
     const result = NodeChildProcess.spawnSync("python3", ["-B", script], { stdio: "inherit" });
@@ -132,7 +136,7 @@ switch (command) {
     break;
   default:
     console.log(
-      "Orchestra · node orchestra/cli.mjs serve | inbox [project] | trace <run-id> | review <tracked-file> <request> | usage | doctor | probe <provider> [model] | smoke [key] | list | questions",
+      "Orchestra · node orchestra/cli.mjs serve | inbox [project] | trace <run-id> | review <tracked-file> <request> | events <chat|live-chat|pr|pause|resume|status> | usage | doctor | probe <provider> [model] | smoke [key] | list | questions",
     );
     if (command !== "help") process.exitCode = 1;
 }
