@@ -517,3 +517,17 @@ describe("workflowRunsAboutIssue", () => {
     });
   });
 });
+
+describe("decision sections", () => {
+  it("keeps old clients' fallback and rejects ambiguous labels", () => {
+    const row = { label: "Scope", value: "Read only" };
+    const view = (decisionSections: unknown) =>
+      readWorkflowQuestion(question("one", { data: { body: "legacy", decisionSections } }));
+    expect(view([row]).decisionSections).toEqual([row]);
+    expect(view([row]).body).toBe("legacy");
+    for (const broken of [[], [row, row], [{ ...row, value: "" }], [null]]) {
+      expect(view(broken).decisionSections).toBeUndefined();
+      expect(view(broken).body).toBe("legacy");
+    }
+  });
+});

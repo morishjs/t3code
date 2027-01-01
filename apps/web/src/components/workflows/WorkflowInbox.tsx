@@ -1749,7 +1749,18 @@ function InboxPreview({
         >
           <div className="max-w-[72ch] px-4 py-3">
             <h3 className="text-sm font-medium">{view.title}</h3>
-            {view.body ? (
+            {view.decisionSections ? (
+              <dl className="mt-3 grid min-w-0 gap-3 rounded-lg border border-border p-3">
+                {view.decisionSections.map(({ label, value }) => (
+                  <div key={label} className="min-w-0">
+                    <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
+                    <dd className="mt-1 whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">
+                      {value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            ) : view.body ? (
               <ChatMarkdown text={view.body} cwd={undefined} className="mt-1.5 text-sm" />
             ) : null}
             <Evidence steps={steps} />

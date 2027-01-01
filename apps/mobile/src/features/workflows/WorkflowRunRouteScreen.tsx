@@ -108,7 +108,16 @@ function QuestionCard(props: {
         </View>
       )}
       <Text className="font-t3-medium text-base text-foreground">{view.title}</Text>
-      {view.body === null ? null : (
+      {view.decisionSections ? (
+        view.decisionSections.map(({ label, value }) => (
+          <View key={label} className="gap-1 py-1">
+            <Text className="font-t3-medium text-xs text-foreground-muted">{label}</Text>
+            <Text selectable className="text-sm text-foreground">
+              {value}
+            </Text>
+          </View>
+        ))
+      ) : view.body === null ? null : (
         <Text className="text-sm text-foreground-secondary">{plain(view.body)}</Text>
       )}
       {view.links.map((link) => (

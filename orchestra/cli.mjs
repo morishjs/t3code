@@ -42,7 +42,19 @@ switch (command) {
     if (JSON.parse(NodeFS.readFileSync(settings, "utf8")).workflowsEnabled !== true) {
       throw new Error("Enable Workflows in the Orchestra environment before starting.");
     }
-    t3(["serve", "--host", "127.0.0.1", "--port", String(port)]);
+    if (!NodeFS.existsSync(new URL("../apps/web/dist/index.html", import.meta.url))) {
+      throw new Error("Build the fork first: cd apps/web && ../../node_modules/.bin/vp build");
+    }
+    {
+      const bin = NodeURL.fileURLToPath(new URL("../apps/server/src/bin.ts", import.meta.url));
+      const result = NodeChildProcess.spawnSync(
+        process.execPath,
+        [bin, "serve", "--host", "127.0.0.1", "--port", String(port)],
+        { cwd: home, env, stdio: "inherit" },
+      );
+      if (result.error) throw result.error;
+      process.exitCode = result.status ?? 1;
+    }
     break;
   case "trace": {
     if (!/^[a-f0-9]{32}$/.test(args[0] ?? "")) throw new Error("Expected a workflow run ID.");
@@ -77,13 +89,43 @@ switch (command) {
   case "smoke":
     t3(["workflow", "start", "orchestra-check", "--key", args[0] || "check-1", "--input", "{}"]);
     break;
+  case "inbox": {
+    const read = (argv) =>
+      JSON.parse(
+        NodeChildProcess.execFileSync("t3", [...argv, "--json"], {
+          env,
+          cwd: home,
+          encoding: "utf8",
+        }),
+      );
+    const questions = read(["workflow", "questions"]);
+    const threads = read(["thread", "list", "--project", args[0] ?? "./probe"]);
+    console.log(
+      JSON.stringify(
+        {
+          decisions: questions.map((q) => ({
+            runId: q.runId,
+            name: q.name,
+            title: q.request.title,
+            askedAt: q.askedAt,
+          })),
+          openInThread: threads
+            .filter((t) => t.waitingForInput)
+            .map((t) => ({ threadId: t.threadId, title: t.title, provider: t.providerInstanceId })),
+        },
+        null,
+        2,
+      ),
+    );
+    break;
+  }
   case "list":
   case "questions":
     t3(["workflow", command, "--json"]);
     break;
   default:
     console.log(
-      "Orchestra · node orchestra/cli.mjs serve | trace <run-id> | review <tracked-file> <request> | doctor | probe <provider> [model] | smoke [key] | list | questions",
+      "Orchestra · node orchestra/cli.mjs serve | inbox [project] | trace <run-id> | review <tracked-file> <request> | doctor | probe <provider> [model] | smoke [key] | list | questions",
     );
     if (command !== "help") process.exitCode = 1;
 }
