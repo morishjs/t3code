@@ -88,6 +88,15 @@ switch (command) {
   case "events":
     await coordinate(home, env, args);
     break;
+  case "deliver": {
+    const script = NodeURL.fileURLToPath(new URL("./delivery.py", import.meta.url));
+    const result = NodeChildProcess.spawnSync("python3", ["-B", script, ...args], {
+      stdio: "inherit",
+    });
+    if (result.error) throw result.error;
+    process.exitCode = result.status ?? 1;
+    break;
+  }
   case "usage": {
     const script = NodeURL.fileURLToPath(new URL("./orchestra_usage.py", import.meta.url));
     const result = NodeChildProcess.spawnSync("python3", ["-B", script], { stdio: "inherit" });
@@ -140,7 +149,7 @@ switch (command) {
     break;
   default:
     console.log(
-      "Orchestra · node orchestra/cli.mjs serve | inbox [project] | trace <run-id> | review <tracked-file> <request> | intake scan|list | events <chat|live-chat|pr|pause|resume|status> | usage | doctor | probe <provider> [model] | smoke [key] | list | questions",
+      "Orchestra · node orchestra/cli.mjs serve | inbox [project] | trace <run-id> | review <tracked-file> <request> | intake scan|list | events <chat|live-chat|pr|pause|resume|status> | deliver <apply|gate|publish|status> <policy> | usage | doctor | probe <provider> [model] | smoke [key] | list | questions",
     );
     if (command !== "help") process.exitCode = 1;
 }
