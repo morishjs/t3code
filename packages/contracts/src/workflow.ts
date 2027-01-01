@@ -34,6 +34,19 @@ export type WorkflowRunSubject = typeof WorkflowRunSubject.Type;
  * now. Lists draw progress from it without reading each run's steps.
  */
 export const WorkflowRunProgress = Schema.Struct({
+  review: Schema.optional(
+    Schema.Struct({
+      history: Schema.Array(
+        Schema.Struct({
+          stage: Schema.String,
+          worker: Schema.NullOr(Schema.String),
+          state: Schema.String,
+        }),
+      ),
+      evidence: Schema.NullOr(Schema.String),
+      decisions: Schema.Number,
+    }),
+  ),
   done: Schema.Number,
   failed: Schema.Number,
   /** The step started last, with what kind it is and where it stands. */

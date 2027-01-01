@@ -7,6 +7,10 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import {
+  boardState,
+  boardStates,
+  reviewCard,
+  type BoardState,
   allWorkflowRunNodes,
   groupWorkflowRuns,
   listedWorkflowRuns,
@@ -257,6 +261,7 @@ export function WorkflowInbox({
     sort: "oldest",
   });
   const [workflow, setWorkflow] = useState(EVERY_WORKFLOW);
+  const [lane, setLane] = useState<BoardState>("전체");
   const [showSkipped, setShowSkipped] = useState(false);
   // The row itself, not its key: one closed elsewhere stays shown where it was.
   const [picked, setPicked] = useState<WorkflowInboxRow | null>(null);
@@ -356,11 +361,20 @@ export function WorkflowInbox({
     !answered.has(picked.key)
       ? picked
       : null;
+  const board =
+    groups === null
+      ? []
+      : workflowRunLists(groups).all.filter((n) => n.run.workflow === "orchestra-review");
+  const hasBoard =
+    allRuns && board.length > 0 && (section === null || section.name === "orchestra-review");
   const queue = allRuns
     ? workflowInboxRunList(
         workflowInboxRunRows(
           (groups === null ? [] : workflowRunLists(groups).all).filter(
             (node) =>
+              (!hasBoard ||
+                lane === "전체" ||
+                (node.run.workflow === "orchestra-review" && boardState(node) === lane)) &&
               (section === null || workflowRunInvolves(node, section.name)) &&
               (showSkipped || node.run.status !== "skipped" || node.run.runId === picked?.runId),
           ),
@@ -1245,6 +1259,22 @@ export function WorkflowInbox({
               </>
             )}
           </div>
+          {hasBoard ? (
+            <div className="flex flex-wrap gap-1 border-b bg-muted/20 px-2 py-2">
+              {boardStates.map((state) => (
+                <button
+                  type="button"
+                  key={state}
+                  aria-pressed={lane === state}
+                  onClick={() => setLane(state)}
+                  className="rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-accent aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                >
+                  {state}{" "}
+                  {state === "전체" ? null : board.filter((n) => boardState(n) === state).length}
+                </button>
+              ))}
+            </div>
+          ) : null}
           {/* A pane scrolled by the keys of what is in it: its own focus ring would only outline
               the whole pane, clipped at its edges. */}
           {snapshot === undefined ? (
@@ -1517,6 +1547,41 @@ function InboxRowItem({
   readonly onPick: () => void;
 }) {
   const title = row.run?.title ?? row.ask?.view.title ?? row.runId;
+  const card = node && row.key.startsWith("run:") ? reviewCard(node) : null;
+  if (card)
+    return (
+      <div
+        id={rowId(row.key)}
+        role="option"
+        aria-selected={current}
+        aria-posinset={index + 1}
+        aria-setsize={count}
+        data-inbox-row={row.key}
+        onClick={onPick}
+        className={cn(
+          "mx-2 my-1 cursor-pointer rounded-lg border p-3 hover:bg-accent",
+          current ? "border-primary bg-accent" : "border-border",
+        )}
+      >
+        <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+          <span
+            className={cn(
+              "rounded px-1.5 py-0.5 font-medium",
+              card.state === "결정 필요" ? "bg-muted text-warning-foreground" : "bg-muted",
+            )}
+          >
+            {card.state}
+          </span>
+          <span>{card.owner}</span>
+          <RowAge value={node?.run.updatedAt ?? null} nowMs={nowMs} />
+        </div>
+        <div className="my-1 truncate text-sm font-medium">{title}</div>
+        <div className="truncate text-xs text-muted-foreground">{card.trail}</div>
+        {card.evidence ? (
+          <div className="mt-2 truncate border-l-2 pl-2 text-xs">{card.evidence}</div>
+        ) : null}
+      </div>
+    );
   return (
     <div
       id={rowId(row.key)}
