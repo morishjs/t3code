@@ -116,8 +116,10 @@ function RunRow(props: {
         {run.title}
       </Text>
       {card ? (
-        <Text className="text-xs text-foreground-secondary" numberOfLines={2}>
-          {[card.state, card.owner, card.trail, card.evidence].filter(Boolean).join(" · ")}
+        <Text className="text-xs text-foreground-secondary" numberOfLines={6}>
+          {[card.state, card.owner, card.trail, ...card.usage, card.evidence]
+            .filter(Boolean)
+            .join(" · ")}
         </Text>
       ) : null}
       {run.subject === undefined ? null : (

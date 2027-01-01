@@ -1668,14 +1668,66 @@ export const make = Effect.gen(function* () {
             WHERE run_id = counts.run_id AND kind != 'queue'
             ORDER BY started_at DESC, rowid DESC LIMIT 1)
         )
-      `.pipe(Effect.orDie);
+      `;
+      const reviewIds = rows.filter((row) => row.review !== null).map((row) => row.run_id);
+      const usageByRun = new Map<string, NonNullable<WorkflowRunProgress["review"]>["usage"]>();
+      if (reviewIds.length) {
+        const totals = yield* sql<{
+          run_id: string;
+          net: number;
+          reads: number;
+          writes: number;
+          reviewer: number;
+          verifier: number;
+          management: number;
+          missing: number;
+        }>`
+          WITH turns AS (
+            SELECT s.run_id, s.name, u.provider_turn_id,
+              json_extract(u.payload_json,'$.turnTokenUsage') AS usage,
+              row_number() OVER (PARTITION BY s.run_id,coalesce(u.provider_turn_id,s.name) ORDER BY s.started_at) AS seq
+            FROM workflow_steps s LEFT JOIN orchestration_v2_projection_provider_turns u
+            ON u.thread_id=s.thread_id AND u.started_at>=s.started_at AND (s.ended_at IS NULL OR u.started_at<=s.ended_at)
+            WHERE s.kind='agent' AND s.run_id IN (SELECT value FROM json_each(${jsonText(reviewIds)}))
+          ), amounts AS (
+            SELECT run_id,name,
+              usage->>'cachedInputTokens' AS reads, usage->>'cacheCreationTokens' AS writes,
+              CASE WHEN usage->>'usageStatus'='complete' AND usage->>'cacheCreationTokens'>=0 AND
+                usage->>'cachedInputTokens'>=0 AND usage->>'outputTokens'>=0 AND
+                (usage->>'inputTokens')>=(usage->>'cachedInputTokens')+(usage->>'cacheCreationTokens')
+              THEN (usage->>'inputTokens')-(usage->>'cachedInputTokens')+(usage->>'outputTokens') END AS net
+            FROM turns WHERE seq=1
+          )
+          SELECT run_id,total(net) AS net,total(reads) FILTER(WHERE net IS NOT NULL) AS reads,
+            total(writes) FILTER(WHERE net IS NOT NULL) AS writes,
+            total(net) FILTER(WHERE name LIKE 'review-%') AS reviewer,
+            total(net) FILTER(WHERE name LIKE 'verify-%') AS verifier,
+            total(net) FILTER(WHERE name LIKE 'coordinate-%' OR name LIKE 'relay-%') AS management,
+            count(*)-count(net) AS missing FROM amounts GROUP BY run_id
+        `;
+        for (const t of totals)
+          usageByRun.set(t.run_id, {
+            net: t.net,
+            read: t.reads,
+            write: t.writes,
+            reviewer: t.reviewer,
+            verifier: t.verifier,
+            management: t.management,
+            missing: Number(t.missing),
+          });
+      }
       return new Map(
         rows.map((row) => [
           row.run_id,
           {
             ...(row.review === null
               ? {}
-              : { review: jsonValue(row.review) as NonNullable<WorkflowRunProgress["review"]> }),
+              : {
+                  review: {
+                    ...(jsonValue(row.review) as NonNullable<WorkflowRunProgress["review"]>),
+                    usage: usageByRun.get(row.run_id),
+                  },
+                }),
             done: Number(row.done),
             failed: Number(row.failed),
             step: {
@@ -1687,7 +1739,7 @@ export const make = Effect.gen(function* () {
           },
         ]),
       );
-    }),
+    }, Effect.orDie),
     counts: sql<{ questions: number; paused: number; active: number; total: number }>`
       SELECT
         (SELECT COUNT(*) FROM workflow_waits

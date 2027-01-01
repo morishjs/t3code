@@ -186,6 +186,20 @@ export function reviewCard(node: WorkflowRunNode) {
   });
   return {
     state,
+    usage: review?.usage
+      ? [
+          (review.usage.missing ? "부분 집계 " : "") +
+            review.usage.net.toLocaleString("ko-KR") +
+            " 토큰",
+          "결정 " + review.decisions + "건",
+          "검토 " + review.usage.reviewer + " / 검증 " + review.usage.verifier,
+          "캐시 생성 " + review.usage.write + " / 읽기 " + review.usage.read,
+          "관리 " +
+            (review.usage.missing || !review.usage.net
+              ? "미집계"
+              : ((100 * review.usage.management) / review.usage.net).toFixed(1) + "%"),
+        ]
+      : [],
     trail: stages.join(" → ") || "접수",
     evidence: review?.evidence || run.detail || "",
     owner: state === "결정 필요" ? "나" : state === "진행" ? "Claude" : "Orchestra",

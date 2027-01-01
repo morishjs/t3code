@@ -24,3 +24,9 @@ In **Needs you**, choose 검증 to compare the report to the snapshot in an inde
 Run `node orchestra/cli.mjs inbox [project]` to see workflow questions across the host and provider questions in one project (default: the probe folder). Open provider questions in their original thread. Workflow cards show plain text evidence separately from the action and its scope. The initial review expires after 24 hours. A held review has a new decision ID and seven days to respond. Old decisions cannot authorize a later attempt. Duplicate or malformed display labels fall back to the complete plain body.
 
 Use the local web interface for the fork's cards. Installed mobile clients retain the fallback body. Building the mobile source is required for the new native layout. No phone pairing is required for local use.
+
+## Usage
+
+Run `node orchestra/cli.mjs usage` for a read-only export of the dedicated host's review runs. To integrate with a local Python collector, install a reviewed copy of `orchestra_usage.py` next to it and call `refresh_orchestra(state_directory)`. The file `orchestra.latest.json` replaces the previous snapshot atomically. Do not add snapshots or combine them with a second measurement of the same sessions.
+
+The task list shows input excluding cache reads plus output. Creation is already included in T3 input. Review and verification are worker roles. Only explicit coordinate and relay stages are management. This ratio excludes any outside chat used to create a task. Decision counts include CLI answers. Missing usage is partial, never a claim that an unknown provider was free. The figures are tokens, not subscription charges.
