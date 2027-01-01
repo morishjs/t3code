@@ -1,6 +1,6 @@
 # Orchestra
 
-Run `node orchestra/cli.mjs serve` with T3 CLI 0.1.18 installed. Use the private pairing link printed in your terminal. The server runs on loopback port 47839 with its own home in `~/.orchestra-t3`. No remote listener, scheduled task or updater is installed. Only run trusted workflow files from this checkout.
+Use Node 26.15.1 with T3 CLI 0.1.18 installed. Run `vp i --frozen-lockfile`, then `(cd apps/web && vp build)` and `node orchestra/cli.mjs serve` from the checkout. The server and web client run from this fork. Use the private pairing link printed in your terminal. The server runs on loopback port 47839 with its own home in `~/.orchestra-t3`. No remote listener, scheduled task or updater is installed. Only run trusted workflow files from this checkout.
 
 In another terminal run `node orchestra/cli.mjs smoke`. Open Workflows → Needs you and answer the local test question. Repeat with the same key to inspect the same run. Use `list` or `questions` for JSON. Stop the server with Ctrl+C.
 
@@ -18,3 +18,9 @@ From the root of a Git repository run `node /path/to/t3code/orchestra/cli.mjs re
 Each request is keyed by repository, commit, path and request text. A new request at the same revision needs distinct instructions. Agents work in the dedicated probe folder under approval-required mode. Do not authorize tool requests for this review. No repository edits, publication or deployment are part of the workflow.
 
 In **Needs you**, choose 검증 to compare the report to the snapshot in an independent session. 수정 요청 continues the reviewer, 새 검토 starts over. Both require a reason. After two revisions, choose 검증, 보류 or 취소. A changed HEAD invalidates verification. Inspect the exact task with `node orchestra/cli.mjs trace <run-id>`. Missing provider mappings are flagged. Weak native turn references are not identities for billing.
+
+## Decision inbox
+
+Run `node orchestra/cli.mjs inbox [project]` to see workflow questions across the host and provider questions in one project (default: the probe folder). Open provider questions in their original thread. Workflow cards show plain text evidence separately from the action and its scope. The initial review expires after 24 hours. A held review has a new decision ID and seven days to respond. Old decisions cannot authorize a later attempt. Duplicate or malformed display labels fall back to the complete plain body.
+
+Use the local web interface for the fork's cards. Installed mobile clients retain the fallback body. Building the mobile source is required for the new native layout. No phone pairing is required for local use.

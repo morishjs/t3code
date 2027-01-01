@@ -37,6 +37,7 @@ export interface WorkflowQuestionLink {
 }
 
 export interface WorkflowQuestionView {
+  readonly decisionSections?: ReadonlyArray<{ readonly label: string; readonly value: string }>;
   readonly title: string;
   readonly choices: ReadonlyArray<WorkflowQuestionChoice>;
   readonly body: string | null;
@@ -51,6 +52,23 @@ function field(value: unknown, key: string): unknown {
 
 const text = (value: unknown): string | null =>
   typeof value === "string" && value.trim() !== "" ? value : null;
+
+// Plain text evidence only. Legacy clients still receive the complete body.
+function readDecisionSections(request: unknown) {
+  const sections = field(field(request, "data"), "decisionSections");
+  if (!Array.isArray(sections) || !sections.length || sections.length > 16) return {};
+  const decisionSections = [];
+  const seen = new Set<string>();
+  for (const section of sections) {
+    const label = text(field(section, "label"));
+    const value = text(field(section, "value"));
+    if (!label || !value || label.length > 80 || value.length > 4096) return {};
+    if (seen.has(label)) return {};
+    seen.add(label);
+    decisionSections.push({ label, value });
+  }
+  return { decisionSections };
+}
 
 /**
  * What a question shows. `request` is whatever the workflow handed `ask`, so a part that is
@@ -76,6 +94,7 @@ export function readWorkflowQuestion(question: WorkflowQuestion): WorkflowQuesti
             };
           })
       : [],
+    ...readDecisionSections(question.request),
     body: text(field(field(question.request, "data"), "body")),
     links: Array.isArray(links)
       ? links.flatMap((link) => {

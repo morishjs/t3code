@@ -121,7 +121,18 @@ function QuestionCard(props: {
       <Text fontSize={16} fontWeight="medium" color={theme.foreground}>
         {view.title}
       </Text>
-      {view.body === null ? null : (
+      {view.decisionSections ? (
+        view.decisionSections.map(({ label, value }) => (
+          <View key={label} layout={{ gap: 4 }}>
+            <Text fontSize={12} fontWeight="medium" color={theme.secondary}>
+              {label}
+            </Text>
+            <Text fontSize={14} color={theme.foreground}>
+              {value}
+            </Text>
+          </View>
+        ))
+      ) : view.body === null ? null : (
         <Text fontSize={14} color={theme.secondary}>
           {plain(view.body)}
         </Text>

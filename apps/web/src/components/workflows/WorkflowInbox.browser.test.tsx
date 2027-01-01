@@ -205,6 +205,60 @@ function setup() {
 }
 
 describe("WorkflowInbox", () => {
+  it.each([390, 1280])("keeps the review scope and evidence readable at %i px", async (width) => {
+    setup();
+    await using _ = await desktop();
+    await browserPage.viewport(width, 844);
+    const decisionSections = [
+      { label: "승인 범위", value: "독립 검증만 가능" },
+      { label: "대상", value: "fixture.txt · 3958e4c3a4beaf170ef5840faa95d9338ffb8942 · 시도 2/3" },
+      { label: "검토 결과", value: "마지막 세 자리 숫자는 703입니다." },
+      { label: "근거", value: "orch-check-703" },
+      { label: "위험", value: "파일 끝의 줄바꿈을 먼저 제거해야 합니다." },
+      { label: "미검증", value: "다른 입력 형식의 처리는 확인하지 않았습니다." },
+    ];
+    state.snapshot = {
+      workflows: [],
+      runs: [{ ...run("a", "파일 형식 검토"), workflow: "orchestra-review" }],
+      questions: [
+        {
+          ...question("a", 1),
+          request: {
+            title: "fixture.txt · 독립 검증을 시작할까요?",
+            choices: ["검증", "수정 요청", "새 검토", "보류", "취소"],
+            choiceDetails: [{ value: "수정 요청", requireReason: true }],
+            data: { decisionSections, body: "fallback" },
+          },
+        },
+      ],
+    };
+    await using screen = await render(
+      <WorkflowInbox
+        environmentId={environmentId}
+        scope="needs-you"
+        selectedRunId={null}
+        runOpen={false}
+        onOpenRunDetail={vi.fn()}
+        onCloseRunDetail={vi.fn()}
+        onOpenRun={vi.fn()}
+        shownTab={null}
+        onOpenReference={vi.fn()}
+        onCloseLinked={vi.fn()}
+        onOpenThread={vi.fn()}
+        onOpenDefinitions={vi.fn()}
+      />,
+    );
+    if (width < 600) await screen.getByRole("option").first().click();
+    await expect.element(screen.getByText("독립 검증만 가능")).toBeVisible();
+    await expect.element(screen.getByText("orch-check-703")).toBeVisible();
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+    expect(state.commands).toEqual([]);
+    await screen.getByRole("button", { name: /수정 요청/ }).click();
+    expect(state.commands).toEqual([]);
+    await screen.getByRole("button", { name: /취소/ }).click();
+    await expect.poll(() => state.commands.length).toBe(1);
+  });
+
   it("answers only on confirm, stays put on failure, advances on success, and ends clear", async () => {
     setup();
     await using _ = await desktop();

@@ -76,3 +76,9 @@ export function validEvidence(source, report) {
     Object.values(report).every((s) => typeof s === "string" && s.length <= 600)
   );
 }
+
+export function decisionKey(hours) {
+  return { id: NodeCrypto.randomUUID(), expires: Date.now() + hours * 3600000 };
+}
+export const expiresAt = (expires) => new Date(expires).toISOString();
+export const liveDecision = (expires, task) => Date.now() < expires && current(task);
