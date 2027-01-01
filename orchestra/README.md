@@ -30,3 +30,29 @@ Use the local web interface for the fork's cards. Installed mobile clients retai
 Run `node orchestra/cli.mjs usage` for a read-only export of the dedicated host's review runs. To integrate with a local Python collector, install a reviewed copy of `orchestra_usage.py` next to it and call `refresh_orchestra(state_directory)`. The file `orchestra.latest.json` replaces the previous snapshot atomically. Do not add snapshots or combine them with a second measurement of the same sessions.
 
 The task list shows input excluding cache reads plus output. Creation is already included in T3 input. Review and verification are worker roles. Only explicit coordinate and relay stages are management. This ratio excludes any outside chat used to create a task. Decision counts include CLI answers. Missing usage is partial, never a claim that an unknown provider was free. The figures are tokens, not subscription charges.
+
+## Read-only event intake
+
+Use a private host policy at `~/.orchestra-t3/intake/<id>.json` with owner-only permissions (0600). Example for a test SPACE:
+
+```json
+{
+  "id": "example",
+  "action": "review",
+  "provider": "claudeAgent",
+  "repo": "/absolute/path/to/isolated/repo",
+  "file": "fixture.txt",
+  "request": "Check the wording in this example. Report mismatches only.",
+  "space": "spaces/EXAMPLE",
+  "after": "2026-12-01T00:00:00Z",
+  "contains": ["example", "wording"]
+}
+```
+
+Only the local request and committed file are submitted for review. Messages are untrusted triggers. Do not use real customer data in the selected file or request. A keyword match cannot grant deployment, write, or send permissions.
+
+- `node orchestra/cli.mjs events chat example /private/spaces.json /private/messages.json` previews two private Google Chat exports. DMs and incomplete pages are rejected.
+- `node orchestra/cli.mjs events live-chat example` invokes the trusted absolute Node adapter configured in `ORCHESTRA_CHAT_READER`. The adapter takes `output.json spaces` or `output.json messages spaces/ID --since ISO --limit 1000`. Temporary downloads are removed after matching. Supply a read-only account and narrow the time window before starting.
+- For `events pr example`, replace the three Chat fields with `"github":"org/repo","number":123`. This runs `gh pr view` only. An open PR with failed checks and the same local HEAD is required to dispatch.
+- Add `--dispatch` to submit a review, and `--watch` for foreground checks every 60 seconds. Nothing is scheduled at login. Start in preview. Multiple unseen matches fail closed. A rule is a trust boundary. A newly matching message or edited message can spend one review, even if the wording in the file is unchanged.
+- `events pause` blocks new assignments across watchers. It does not abort existing T3 runs. Use `events status` to see recent hashed receipts, `events resume` to reopen intake and Ctrl+C to stop a watcher. Receipts commit after T3 accepts a run. T3 uses the same event key on retry.
