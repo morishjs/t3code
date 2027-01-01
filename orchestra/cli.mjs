@@ -5,6 +5,8 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeURL from "node:url";
 
+import { probeArgs, readConnections } from "./providers.mjs";
+
 process.umask(0o077);
 const home = NodePath.join(NodeOS.homedir(), ".orchestra-t3");
 const definitions = NodeURL.fileURLToPath(new URL("./workflows", import.meta.url));
@@ -38,6 +40,12 @@ switch (command) {
     }
     t3(["serve", "--host", "127.0.0.1", "--port", String(port)]);
     break;
+  case "doctor":
+    console.log(JSON.stringify(readConnections(home, env), null, 2));
+    break;
+  case "probe":
+    t3(probeArgs(args[0], args[1]));
+    break;
   case "smoke":
     t3(["workflow", "start", "orchestra-check", "--key", args[0] || "check-1", "--input", "{}"]);
     break;
@@ -46,6 +54,8 @@ switch (command) {
     t3(["workflow", command, "--json"]);
     break;
   default:
-    console.log("Orchestra · node orchestra/cli.mjs serve | smoke [key] | list | questions");
+    console.log(
+      "Orchestra · node orchestra/cli.mjs serve | doctor | probe <provider> [model] | smoke [key] | list | questions",
+    );
     if (command !== "help") process.exitCode = 1;
 }
