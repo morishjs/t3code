@@ -60,3 +60,9 @@ Only the local request and committed file are submitted for review. Messages are
 ## Candidate inbox
 
 Use a private intake rule with id, space and after, then run `node orchestra/cli.mjs intake scan <rule> [--watch]` and `intake list`. Only SPACE messages are considered. Candidates retain opaque IDs, revision, importance, timestamps and category. A keyword match never grants execution rights. Check the source conversation for corrections before selecting a revision. Withdrawal in a separate reply needs human review. No writer runs from a scan.
+
+## Delivery
+
+A reviewed worker supplies a Git patch. Keep the patch, PR body and policy outside the repository under `~/.orchestra-t3/delivery/<id>.patch`, `.md`, `.json` (0600). The local policy pins the candidate and revision from intake, allow value `draft-pr`, absolute repo, github owner/repo, base main, baseSha, feature branch, exact files, patchSha256, subject and checks (nonempty arrays of argv). These checks are trusted host commands. Never copy commands from chat or CI. Use an isolated clean worktree already on the selected feature branch.
+
+Run `deliver apply <id>` to validate and stage the patch, then `deliver gate <id>` to run the approved checks and commit. Review the diff. Only `deliver publish <id> --head <verified-sha>` may push and open a draft. Use `deliver status <id>` to inspect receipts. The pause switch and candidate revision are checked before delivery. No automatic merge or deployment.
