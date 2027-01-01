@@ -26,10 +26,12 @@ def classify(state, head, rule):
             passed += 1
         elif status not in ("SKIPPED","NEUTRAL"):
             pending.append(name)
-    if pending:
-        return ("pending",pending)
+    # An observed failure is actionable while independent checks are still running.
+    # Re-read all failures before pushing and refuse a changed failure set.
     if failed:
         return ("failed",sorted(set(failed)))
+    if pending:
+        return ("pending",pending)
     return ("passed" if passed else "unregistered", [])
 
 

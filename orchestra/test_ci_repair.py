@@ -34,6 +34,8 @@ class Recovery(unittest.TestCase):
                       baseSha=head,files=["fixture.txt"],checks=[check])
             state=dict(headRefOid=head,state="OPEN",headRefName="fix/example",baseRefName="main",isCrossRepository=False,
                        statusCheckRollup=[dict(name="unit",conclusion="FAILURE")])
+            mixed={**state,"statusCheckRollup":state["statusCheckRollup"]+[dict(name="other",status="IN_PROGRESS")]}
+            self.assertEqual(classify(mixed,head,rule),("failed",["unit"]))
             recipe=dict(head=head,failures=["unit"],files=["fixture.txt"],subject="fix: 테스트 실패 수정",
                         command=[sys.executable,"-c","import pathlib;pathlib.Path('fixture.txt').write_text('ok')"])
             db=sqlite3.connect(":memory:")
