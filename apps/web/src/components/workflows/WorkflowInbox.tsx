@@ -1577,6 +1577,13 @@ function InboxRowItem({
         </div>
         <div className="my-1 truncate text-sm font-medium">{title}</div>
         <div className="truncate text-xs text-muted-foreground">{card.trail}</div>
+        {card.usage.length ? (
+          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 border-t pt-2 text-xs tabular-nums text-muted-foreground">
+            {card.usage.map((metric) => (
+              <span key={metric}>{metric}</span>
+            ))}
+          </div>
+        ) : null}
         {card.evidence ? (
           <div className="mt-2 truncate border-l-2 pl-2 text-xs">{card.evidence}</div>
         ) : null}

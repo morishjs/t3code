@@ -276,6 +276,15 @@ describe("WorkflowInbox", () => {
             { stage: "verify-2", worker: "b", state: "completed" },
           ],
           decisions: 2,
+          usage: {
+            net: 1200,
+            read: 3000,
+            write: 800,
+            reviewer: 700,
+            verifier: 500,
+            management: 0,
+            missing: 0,
+          },
           evidence: "fixture-703",
         },
       };
@@ -310,6 +319,7 @@ describe("WorkflowInbox", () => {
         />,
       );
       await expect.element(screen.getByText("검토 #1 → 검토 #1 → 검증 #2")).toBeVisible();
+      await expect.element(screen.getByText("1,200 토큰")).toBeVisible();
       await screen.getByRole("button", { name: "완료 1" }).click();
       await expect.poll(() => document.querySelectorAll("[data-inbox-row]").length).toBe(1);
       expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);

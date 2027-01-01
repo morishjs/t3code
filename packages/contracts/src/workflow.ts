@@ -45,6 +45,17 @@ export const WorkflowRunProgress = Schema.Struct({
       ),
       evidence: Schema.NullOr(Schema.String),
       decisions: Schema.Number,
+      usage: Schema.optional(
+        Schema.Struct({
+          net: Schema.Number,
+          read: Schema.Number,
+          write: Schema.Number,
+          reviewer: Schema.Number,
+          verifier: Schema.Number,
+          management: Schema.Number,
+          missing: Schema.Number,
+        }),
+      ),
     }),
   ),
   done: Schema.Number,

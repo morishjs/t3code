@@ -152,8 +152,10 @@ function RunRow(props: {
           {run.title}
         </Text>
         {card ? (
-          <Text fontSize={13} numberOfLines={2} color={theme.secondary}>
-            {[card.state, card.owner, card.trail, card.evidence].filter(Boolean).join(" · ")}
+          <Text fontSize={13} numberOfLines={6} color={theme.secondary}>
+            {[card.state, card.owner, card.trail, ...card.usage, card.evidence]
+              .filter(Boolean)
+              .join(" · ")}
           </Text>
         ) : null}
         {run.subject === undefined ? null : props.onOpenSubject === null ? (

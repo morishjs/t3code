@@ -80,6 +80,13 @@ switch (command) {
     ]);
     break;
   }
+  case "usage": {
+    const script = NodeURL.fileURLToPath(new URL("./orchestra_usage.py", import.meta.url));
+    const result = NodeChildProcess.spawnSync("python3", ["-B", script], { stdio: "inherit" });
+    if (result.error) throw result.error;
+    process.exitCode = result.status ?? 1;
+    break;
+  }
   case "doctor":
     console.log(JSON.stringify(readConnections(home, env), null, 2));
     break;
@@ -125,7 +132,7 @@ switch (command) {
     break;
   default:
     console.log(
-      "Orchestra · node orchestra/cli.mjs serve | inbox [project] | trace <run-id> | review <tracked-file> <request> | doctor | probe <provider> [model] | smoke [key] | list | questions",
+      "Orchestra · node orchestra/cli.mjs serve | inbox [project] | trace <run-id> | review <tracked-file> <request> | usage | doctor | probe <provider> [model] | smoke [key] | list | questions",
     );
     if (command !== "help") process.exitCode = 1;
 }
