@@ -10,3 +10,11 @@ In another terminal run `node orchestra/cli.mjs smoke`. Open Workflows → Needs
 - Run `node orchestra/cli.mjs doctor`. A CLI version and cached limit windows alone do not prove that a turn can run.
 - Register the isolated project once with `T3CODE_HOME="$HOME/.orchestra-t3" t3 project add "$HOME/.orchestra-t3/probe"` after creating that empty directory. Each `probe codex`, `probe claudeAgent`, or `probe antigravity <available-model-id>` sends one test request to the selected provider. Check for ORCHESTRA_OK. No fallback account or model is chosen.
 - To check a paired phone, run `smoke phone-1`, open that question on the phone, reconnect, answer once and check `list` on the host. Leave remote access off unless explicitly authorized. A desktop response does not validate a phone.
+
+## Review a committed file
+
+From the root of a Git repository run `node /path/to/t3code/orchestra/cli.mjs review fixture.txt "마지막 세 숫자를 확인하세요"`. Select a non-sensitive UTF-8 text file from HEAD (12,000 characters or fewer). The selected committed text and request go to Claude and stay in local workflow history and the private request directory. Do not submit credentials, patient information or other confidential data. Uncommitted edits are excluded.
+
+Each request is keyed by repository, commit, path and request text. A new request at the same revision needs distinct instructions. Agents work in the dedicated probe folder under approval-required mode. Do not authorize tool requests for this review. No repository edits, publication or deployment are part of the workflow.
+
+In **Needs you**, choose 검증 to compare the report to the snapshot in an independent session. 수정 요청 continues the reviewer, 새 검토 starts over. Both require a reason. After two revisions, choose 검증, 보류 or 취소. A changed HEAD invalidates verification. Inspect the exact task with `node orchestra/cli.mjs trace <run-id>`. Missing provider mappings are flagged. Weak native turn references are not identities for billing.
