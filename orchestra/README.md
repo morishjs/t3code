@@ -56,3 +56,7 @@ Only the local request and committed file are submitted for review. Messages are
 - For `events pr example`, replace the three Chat fields with `"github":"org/repo","number":123`. This runs `gh pr view` only. An open PR with failed checks and the same local HEAD is required to dispatch.
 - Add `--dispatch` to submit a review, and `--watch` for foreground checks every 60 seconds. Nothing is scheduled at login. Start in preview. Multiple unseen matches fail closed. A rule is a trust boundary. A newly matching message or edited message can spend one review, even if the wording in the file is unchanged.
 - `events pause` blocks new assignments across watchers. It does not abort existing T3 runs. Use `events status` to see recent hashed receipts, `events resume` to reopen intake and Ctrl+C to stop a watcher. Receipts commit after T3 accepts a run. T3 uses the same event key on retry.
+
+## Candidate inbox
+
+Use a private intake rule with id, space and after, then run `node orchestra/cli.mjs intake scan <rule> [--watch]` and `intake list`. Only SPACE messages are considered. Candidates retain opaque IDs, revision, importance, timestamps and category. A keyword match never grants execution rights. Check the source conversation for corrections before selecting a revision. Withdrawal in a separate reply needs human review. No writer runs from a scan.
