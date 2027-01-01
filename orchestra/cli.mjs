@@ -12,6 +12,7 @@ import { prepare } from "./workflows/lib/ticket.mjs";
 import { coordinate } from "./events.mjs";
 import { trace } from "./trace.mjs";
 
+import { intake } from "./intake.mjs";
 process.umask(0o077);
 const home = NodePath.join(NodeOS.homedir(), ".orchestra-t3");
 const definitions = NodeURL.fileURLToPath(new URL("./workflows", import.meta.url));
@@ -81,6 +82,9 @@ switch (command) {
     ]);
     break;
   }
+  case "intake":
+    await intake(home, args);
+    break;
   case "events":
     await coordinate(home, env, args);
     break;
@@ -136,7 +140,7 @@ switch (command) {
     break;
   default:
     console.log(
-      "Orchestra · node orchestra/cli.mjs serve | inbox [project] | trace <run-id> | review <tracked-file> <request> | events <chat|live-chat|pr|pause|resume|status> | usage | doctor | probe <provider> [model] | smoke [key] | list | questions",
+      "Orchestra · node orchestra/cli.mjs serve | inbox [project] | trace <run-id> | review <tracked-file> <request> | intake scan|list | events <chat|live-chat|pr|pause|resume|status> | usage | doctor | probe <provider> [model] | smoke [key] | list | questions",
     );
     if (command !== "help") process.exitCode = 1;
 }

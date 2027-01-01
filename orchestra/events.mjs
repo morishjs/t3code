@@ -12,7 +12,7 @@ import { prepare, readTicket } from "./workflows/lib/ticket.mjs";
 const hash = (value) => NodeCrypto.createHash("sha256").update(JSON.stringify(value)).digest("hex");
 const keyPattern = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const repoPattern = /^[\w.-]+\/[\w.-]+$/;
-function localJson(file) {
+export function localJson(file) {
   const info = NodeFS.lstatSync(file);
   if (
     !info.isFile() ||
@@ -24,7 +24,7 @@ function localJson(file) {
   return JSON.parse(NodeFS.readFileSync(file, "utf8"));
 }
 
-function liveBatch(rule, reader) {
+export function liveBatch(rule, reader, consume = chatEvents) {
   if (
     !reader ||
     !NodePath.isAbsolute(reader) ||
@@ -47,7 +47,7 @@ function liveBatch(rule, reader) {
     const spaces = read("spaces");
     if (!spaces.spaces?.some((s) => s.spaceType === "SPACE" && s.name === rule.space))
       throw new Error("No approved SPACE.");
-    return chatEvents(
+    return consume(
       rule,
       spaces,
       read("messages", rule.space, "--since", rule.after, "--limit", "1000"),
@@ -155,6 +155,7 @@ export function ledger(path) {
   const db = new NodeSqlite.DatabaseSync(path);
   db.exec(`PRAGMA busy_timeout=5000;
     CREATE TABLE IF NOT EXISTS receipts(event TEXT PRIMARY KEY,kind TEXT NOT NULL,task TEXT NOT NULL,run TEXT NOT NULL,created TEXT DEFAULT CURRENT_TIMESTAMP);
+    CREATE TABLE IF NOT EXISTS candidates(id TEXT PRIMARY KEY,revision TEXT NOT NULL,kind TEXT NOT NULL,priority INTEGER NOT NULL,created TEXT NOT NULL,updated INTEGER NOT NULL,source TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS pause(id INTEGER PRIMARY KEY CHECK(id=1));`);
   return db;
 }
