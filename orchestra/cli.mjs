@@ -7,6 +7,10 @@ import * as NodeURL from "node:url";
 
 import { probeArgs, readConnections } from "./providers.mjs";
 
+import { prepare } from "./workflows/lib/ticket.mjs";
+
+import { trace } from "./trace.mjs";
+
 process.umask(0o077);
 const home = NodePath.join(NodeOS.homedir(), ".orchestra-t3");
 const definitions = NodeURL.fileURLToPath(new URL("./workflows", import.meta.url));
@@ -40,6 +44,30 @@ switch (command) {
     }
     t3(["serve", "--host", "127.0.0.1", "--port", String(port)]);
     break;
+  case "trace": {
+    if (!/^[a-f0-9]{32}$/.test(args[0] ?? "")) throw new Error("Expected a workflow run ID.");
+    const detail = NodeChildProcess.execFileSync("t3", ["workflow", "show", args[0], "--json"], {
+      env,
+      cwd: home,
+      encoding: "utf8",
+    });
+    console.log(JSON.stringify(trace(data, JSON.parse(detail)), null, 2));
+    break;
+  }
+  case "review": {
+    const task = prepare(process.cwd(), args[0], args.slice(1).join(" "));
+    t3([
+      "workflow",
+      "start",
+      "orchestra-review",
+      "--key",
+      task,
+      "--input",
+      JSON.stringify({ task }),
+      "--json",
+    ]);
+    break;
+  }
   case "doctor":
     console.log(JSON.stringify(readConnections(home, env), null, 2));
     break;
@@ -55,7 +83,7 @@ switch (command) {
     break;
   default:
     console.log(
-      "Orchestra · node orchestra/cli.mjs serve | doctor | probe <provider> [model] | smoke [key] | list | questions",
+      "Orchestra · node orchestra/cli.mjs serve | trace <run-id> | review <tracked-file> <request> | doctor | probe <provider> [model] | smoke [key] | list | questions",
     );
     if (command !== "help") process.exitCode = 1;
 }
